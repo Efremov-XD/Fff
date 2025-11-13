@@ -1,0 +1,389 @@
+#include <iostream>
+#include <fstream>
+#include <cstring>
+
+using namespace std;
+
+// Собственный тип данных - телефонная книга
+struct PhoneBook {
+    char lastName[50];
+    char firstName[50];
+    char middleName[50];
+    char birthDate[20];
+    char phoneNumber[20];
+    char email[50];
+    char address[100];
+};
+
+// Глобальные переменные для управления массивом структур
+PhoneBook* contacts = nullptr;    // Указатель на массив структур
+int contactsCount = 0;            // Текущее количество контактов
+int contactsCapacity = 0;         // Вместимость массива
+
+// Функция для увеличения размера массива
+void increaseCapacity() {
+    int newCapacity = contactsCapacity == 0 ? 10 : contactsCapacity * 2;
+    PhoneBook* newContacts = new PhoneBook[newCapacity];
+    
+    // Копируем существующие контакты
+    for (int i = 0; i < contactsCount; i++) {
+        newContacts[i] = contacts[i];
+    }
+    
+    delete[] contacts;
+    contacts = newContacts;
+    contactsCapacity = newCapacity;
+}
+
+// Функция для разбора строки из файла
+void parseContactLine(const char* line, PhoneBook& contact) {
+    int fieldIndex = 0;
+    int start = 0;
+    int length = strlen(line);
+    
+    for (int i = 0; i <= length; i++) {
+        if (line[i] == ';' || line[i] == '\0') {
+            // Копируем поле в соответствующую переменную структуры
+            switch (fieldIndex) {
+                case 0: 
+                    strncpy(contact.lastName, line + start, i - start);
+                    contact.lastName[i - start] = '\0';
+                    break;
+                case 1:
+                    strncpy(contact.firstName, line + start, i - start);
+                    contact.firstName[i - start] = '\0';
+                    break;
+                case 2:
+                    strncpy(contact.middleName, line + start, i - start);
+                    contact.middleName[i - start] = '\0';
+                    break;
+                case 3:
+                    strncpy(contact.birthDate, line + start, i - start);
+                    contact.birthDate[i - start] = '\0';
+                    break;
+                case 4:
+                    strncpy(contact.phoneNumber, line + start, i - start);
+                    contact.phoneNumber[i - start] = '\0';
+                    break;
+                case 5:
+                    strncpy(contact.email, line + start, i - start);
+                    contact.email[i - start] = '\0';
+                    break;
+                case 6:
+                    strncpy(contact.address, line + start, i - start);
+                    contact.address[i - start] = '\0';
+                    break;
+            }
+            
+            start = i + 1;
+            fieldIndex++;
+        }
+    }
+}
+
+// Функция для отображения контакта
+void displayContact(int index) {
+    cout << "\n--- Контакт #" << (index + 1) << " ---" << endl;
+    cout << "Фамилия: " << contacts[index].lastName << endl;
+    cout << "Имя: " << contacts[index].firstName << endl;
+    cout << "Отчество: " << contacts[index].middleName << endl;
+    cout << "Дата рождения: " << contacts[index].birthDate << endl;
+    cout << "Телефон: " << contacts[index].phoneNumber << endl;
+    cout << "Email: " << contacts[index].email << endl;
+    cout << "Адрес: " << contacts[index].address << endl;
+}
+
+// Загрузка данных из файла
+void loadFromFile(const char* filename) {
+    ifstream file(filename);
+    if (!file.is_open()) {
+        cout << "Ошибка: Не удалось открыть файл " << filename << endl;
+        return;
+    }
+
+    char line[500];
+    contactsCount = 0;
+    
+    while (file.getline(line, sizeof(line))) {
+        if (contactsCount >= contactsCapacity) {
+            increaseCapacity();
+        }
+        
+        parseContactLine(line, contacts[contactsCount]);
+        contactsCount++;
+    }
+    
+    file.close();
+    cout << "Загружено контактов: " << contactsCount << endl;
+}
+
+// Сохранение данных в файл
+void saveToFile(const char* filename) {
+    ofstream file(filename);
+    if (!file.is_open()) {
+        cout << "Ошибка: Не удалось создать файл " << filename << endl;
+        return;
+    }
+
+    for (int i = 0; i < contactsCount; i++) {
+        file << contacts[i].lastName << ";"
+             << contacts[i].firstName << ";"
+             << contacts[i].middleName << ";"
+             << contacts[i].birthDate << ";"
+             << contacts[i].phoneNumber << ";"
+             << contacts[i].email << ";"
+             << contacts[i].address << endl;
+    }
+    
+    file.close();
+    cout << "Сохранено контактов: " << contactsCount << endl;
+}
+
+// Добавление нового контакта
+void addContact() {
+    if (contactsCount >= contactsCapacity) {
+        increaseCapacity();
+    }
+
+    PhoneBook newContact;
+    
+    cout << "\n--- Добавление нового контакта ---" << endl;
+    cout << "Фамилия: ";
+    cin.getline(newContact.lastName, sizeof(newContact.lastName));
+    cout << "Имя: ";
+    cin.getline(newContact.firstName, sizeof(newContact.firstName));
+    cout << "Отчество: ";
+    cin.getline(newContact.middleName, sizeof(newContact.middleName));
+    cout << "Дата рождения (ДД.ММ.ГГГГ): ";
+    cin.getline(newContact.birthDate, sizeof(newContact.birthDate));
+    cout << "Номер телефона: ";
+    cin.getline(newContact.phoneNumber, sizeof(newContact.phoneNumber));
+    cout << "Email: ";
+    cin.getline(newContact.email, sizeof(newContact.email));
+    cout << "Адрес: ";
+    cin.getline(newContact.address, sizeof(newContact.address));
+
+    contacts[contactsCount] = newContact;
+    contactsCount++;
+    
+    cout << "Контакт успешно добавлен!" << endl;
+}
+
+// Поиск контактов
+void searchContacts() {
+    if (contactsCount == 0) {
+        cout << "Телефонная книга пуста!" << endl;
+        return;
+    }
+
+    cout << "\n--- Поиск контактов ---" << endl;
+    cout << "Поиск по:\n"
+         << "1 - Фамилии\n"
+         << "2 - Имени\n"
+         << "3 - Номеру телефона\n"
+         << "4 - Email\n"
+         << "Выберите вариант: ";
+    
+    int choice;
+    cin >> choice;
+    cin.ignore();
+
+    char searchValue[100];
+    cout << "Введите значение для поиска: ";
+    cin.getline(searchValue, sizeof(searchValue));
+
+    int foundCount = 0;
+    
+    cout << "\nРезультаты поиска:" << endl;
+    for (int i = 0; i < contactsCount; i++) {
+        bool match = false;
+        switch (choice) {
+            case 1:
+                match = (strcmp(contacts[i].lastName, searchValue) == 0);
+                break;
+            case 2:
+                match = (strcmp(contacts[i].firstName, searchValue) == 0);
+                break;
+            case 3:
+                match = (strcmp(contacts[i].phoneNumber, searchValue) == 0);
+                break;
+            case 4:
+                match = (strcmp(contacts[i].email, searchValue) == 0);
+                break;
+            default:
+                cout << "Неверный выбор!" << endl;
+                return;
+        }
+        
+        if (match) {
+            displayContact(i);
+            foundCount++;
+        }
+    }
+
+    if (foundCount == 0) {
+        cout << "Контакты не найдены!" << endl;
+    } else {
+        cout << "Найдено контактов: " << foundCount << endl;
+    }
+}
+
+// Редактирование контакта
+void editContact() {
+    if (contactsCount == 0) {
+        cout << "Телефонная книга пуста!" << endl;
+        return;
+    }
+
+    char phone[20];
+    cout << "Введите номер телефона контакта для редактирования: ";
+    cin.getline(phone, sizeof(phone));
+
+    int contactIndex = -1;
+    for (int i = 0; i < contactsCount; i++) {
+        if (strcmp(contacts[i].phoneNumber, phone) == 0) {
+            contactIndex = i;
+            break;
+        }
+    }
+
+    if (contactIndex == -1) {
+        cout << "Контакт с номером телефона '" << phone << "' не найден!" << endl;
+        return;
+    }
+
+    cout << "\n--- Редактирование контакта ---" << endl;
+    displayContact(contactIndex);
+    
+    cout << "\nВыберите поле для редактирования:\n"
+         << "1 - Фамилия\n"
+         << "2 - Имя\n"
+         << "3 - Отчество\n"
+         << "4 - Дата рождения\n"
+         << "5 - Номер телефона\n"
+         << "6 - Email\n"
+         << "7 - Адрес\n"
+         << "0 - Завершить редактирование\n";
+    
+    int choice;
+    do {
+        cout << "Ваш выбор: ";
+        cin >> choice;
+        cin.ignore();
+
+        if (choice >= 1 && choice <= 7) {
+            char newValue[100];
+            cout << "Новое значение: ";
+            cin.getline(newValue, sizeof(newValue));
+            
+            switch (choice) {
+                case 1: strcpy(contacts[contactIndex].lastName, newValue); break;
+                case 2: strcpy(contacts[contactIndex].firstName, newValue); break;
+                case 3: strcpy(contacts[contactIndex].middleName, newValue); break;
+                case 4: strcpy(contacts[contactIndex].birthDate, newValue); break;
+                case 5: strcpy(contacts[contactIndex].phoneNumber, newValue); break;
+                case 6: strcpy(contacts[contactIndex].email, newValue); break;
+                case 7: strcpy(contacts[contactIndex].address, newValue); break;
+            }
+            cout << "Поле обновлено!" << endl;
+        } else if (choice != 0) {
+            cout << "Неверный выбор!" << endl;
+        }
+    } while (choice != 0);
+    
+    cout << "Редактирование завершено!" << endl;
+}
+
+// Удаление контакта
+void deleteContact() {
+    if (contactsCount == 0) {
+        cout << "Телефонная книга пуста!" << endl;
+        return;
+    }
+
+    char phone[20];
+    cout << "Введите номер телефона контакта для удаления: ";
+    cin.getline(phone, sizeof(phone));
+
+    int contactIndex = -1;
+    for (int i = 0; i < contactsCount; i++) {
+        if (strcmp(contacts[i].phoneNumber, phone) == 0) {
+            contactIndex = i;
+            break;
+        }
+    }
+
+    if (contactIndex == -1) {
+        cout << "Контакт с номером телефона '" << phone << "' не найден!" << endl;
+        return;
+    }
+
+    // Сдвигаем все элементы после удаляемого
+    for (int i = contactIndex; i < contactsCount - 1; i++) {
+        contacts[i] = contacts[i + 1];
+    }
+    contactsCount--;
+    
+    cout << "Контакт успешно удален!" << endl;
+}
+
+// Отображение всех контактов
+void displayAllContacts() {
+    if (contactsCount == 0) {
+        cout << "Телефонная книга пуста!" << endl;
+        return;
+    }
+
+    cout << "\n--- Все контакты (" << contactsCount << ") ---" << endl;
+    for (int i = 0; i < contactsCount; i++) {
+        cout << (i + 1) << ". " << contacts[i].lastName << " " 
+             << contacts[i].firstName << " " << contacts[i].middleName
+             << " | Тел: " << contacts[i].phoneNumber << endl;
+    }
+}
+
+// Главное меню программы
+void showMenu() {
+    cout << "\n=== ТЕЛЕФОННАЯ КНИГА ===" << endl;
+    cout << "1 - Загрузить из файла" << endl;
+    cout << "2 - Сохранить в файл" << endl;
+    cout << "3 - Добавить контакт" << endl;
+    cout << "4 - Поиск контакта" << endl;
+    cout << "5 - Редактировать контакт" << endl;
+    cout << "6 - Удалить контакт" << endl;
+    cout << "7 - Показать все контакты" << endl;
+    cout << "0 - Выход" << endl;
+    cout << "Выберите действие: ";
+}
+
+// Основная функция программы
+int main() {
+    const char* filename = "phonebook.txt";
+    int choice;
+
+    // Инициализация массива
+    increaseCapacity();
+
+    do {
+        showMenu();
+        cin >> choice;
+        cin.ignore();
+
+        switch (choice) {
+            case 1: loadFromFile(filename); break;
+            case 2: saveToFile(filename); break;
+            case 3: addContact(); break;
+            case 4: searchContacts(); break;
+            case 5: editContact(); break;
+            case 6: deleteContact(); break;
+            case 7: displayAllContacts(); break;
+            case 0: cout << "Выход из программы..." << endl; break;
+            default: cout << "Неверный выбор!" << endl;
+        }
+    } while (choice != 0);
+
+    // Освобождение памяти
+    delete[] contacts;
+    
+    return 0;
+}
